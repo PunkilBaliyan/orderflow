@@ -1,7 +1,7 @@
 import pytest
 
 from expense_tracker.exceptions import StorageError
-from expense_tracker.storage import(
+from expense_tracker.storage import (
     load_expenses,
     read_csv_expenses,
     save_expenses,
@@ -9,29 +9,34 @@ from expense_tracker.storage import(
 )
 
 
-def test_save_then_load_gives_same_expesnses(tmp_path,sample_expenses):
-    path=tmp_path/"expenses.json"
-    save_expenses(sample_expenses,path)
-    assert load_expenses(path)==sample_expenses
+def test_save_then_load_gives_same_expesnses(tmp_path, sample_expenses):
+    path = tmp_path / "expenses.json"
+    save_expenses(sample_expenses, path)
+    assert load_expenses(path) == sample_expenses
+
 
 def test_load_missing_file_gives_empty_list(tmp_path):
-    assert load_expenses(tmp_path/"nothing.json")==[]
+    assert load_expenses(tmp_path / "nothing.json") == []
+
 
 def test_load_corrupt_file_gives_empty_list(tmp_path):
-    path=tmp_path/"expenses.json"
-    path.write_text("{oops[",encoding="utf-8")
-    assert load_expenses(path)==[]
+    path = tmp_path / "expenses.json"
+    path.write_text("{oops[", encoding="utf-8")
+    assert load_expenses(path) == []
 
-def test_save_leaves_no_tmp_file(tmp_path,sample_expenses):
-    path=tmp_path/"expenses.json"
-    save_expenses(sample_expenses,path)
-    assert not(tmp_path/"expenses.json.tmp").exists()
+
+def test_save_leaves_no_tmp_file(tmp_path, sample_expenses):
+    path = tmp_path / "expenses.json"
+    save_expenses(sample_expenses, path)
+    assert not (tmp_path / "expenses.json.tmp").exists()
+
 
 def test_save_failure_raises_storage_error(tmp_path, sample_expenses):
     path = tmp_path / "expenses.json"
     (tmp_path / "expenses.json.tmp").mkdir()
     with pytest.raises(StorageError):
         save_expenses(sample_expenses, path)
+
 
 def test_csv_import_skips_bad_rows(tmp_path):
     path = tmp_path / "in.csv"
@@ -44,7 +49,8 @@ def test_csv_import_skips_bad_rows(tmp_path):
         encoding="utf-8",
     )
     expenses = list(read_csv_expenses(path))
-    assert [e["note"] for e in expenses] == ["dinner", "bill"]
+    assert [e.note for e in expenses] == ["dinner", "bill"]
+
 
 def test_csv_import_missing_column_raises(tmp_path):
     path = tmp_path / "in.csv"
@@ -52,8 +58,9 @@ def test_csv_import_missing_column_raises(tmp_path):
     with pytest.raises(StorageError):
         list(read_csv_expenses(path))
 
+
 def test_csv_export_then_import_keeps_amounts(tmp_path, sample_expenses):
     path = tmp_path / "out.csv"
     write_csv(sample_expenses, path)
     imported = list(read_csv_expenses(path))
-    assert [e["amount"] for e in imported] == [e["amount"] for e in sample_expenses]
+    assert [e.amount for e in imported] == [e.amount for e in sample_expenses]

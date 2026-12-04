@@ -2,13 +2,14 @@
 
 import csv
 import json
-import logging  # changed
+import logging
+from collections.abc import Iterator
+from dataclasses import asdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from collections.abc import Iterator
 from expense_tracker.exceptions import InvalidExpenseError, StorageError
-from expense_tracker.models import make_expense
+from expense_tracker.models import Expense, make_expense
 
 logger = logging.getLogger(__name__)  # changed
 
@@ -16,24 +17,25 @@ DATA_FILE = Path("data/expenses.json")
 CSV_COLUMNS = ["id", "date", "amount", "category", "note"]
 
 
-def write_csv(expenses: list[dict], path: Path) -> None:
+def write_csv(expenses: list[Expense], path: Path) -> None:
     """Export all expenses to a CSV file."""
     try:
         with open(path, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
             writer.writeheader()
-            writer.writerows(expenses)
+            for expense in expenses:
+                writer.writerow(asdict(expense))
     except OSError as exc:
         raise StorageError(f"cannot write {path}: {exc}") from exc
     logger.info("Exported %d expenses to %s", len(expenses), path)
 
 
-def save_expenses(expenses: list[dict], path: Path = DATA_FILE) -> None:
+def save_expenses(expenses: list[Expense], path: Path = DATA_FILE) -> None:
     """Write all expenses to a JSON file (safely, via a temporary file)."""
     records = []
     for expense in expenses:
-        record = dict(expense)  # copy, so the original keeps its Decimal
-        record["amount"] = str(expense["amount"])  # JSON has no Decimal
+        record = asdict(expense)  # copy, so the original keeps its Decimal
+        record["amount"] = str(expense.amount)  # JSON has no Decimal
         records.append(record)
     tmp_path = path.with_name(path.name + ".tmp")
     try:
@@ -45,20 +47,20 @@ def save_expenses(expenses: list[dict], path: Path = DATA_FILE) -> None:
     logger.info("Saved %d expenses to %s", len(expenses), path)
 
 
-def load_expenses(path: Path = DATA_FILE) -> list[dict]:
+def load_expenses(path: Path = DATA_FILE) -> list[Expense]:
     """Read expenses from a JSON file. Missing or corrupt file gives []."""
     try:
         records = json.loads(path.read_text(encoding="utf-8"))
         expenses = []
         for record in records:
             expenses.append(
-                {
-                    "id": record["id"],
-                    "date": record["date"],
-                    "amount": Decimal(record["amount"]),
-                    "category": record["category"],
-                    "note": record["note"],
-                }
+                Expense(
+                    id=record["id"],
+                    date=record["date"],
+                    amount=Decimal(record["amount"]),
+                    category=record["category"],
+                    note=record["note"],
+                )
             )
         logger.debug("Loaded %d expenses from %s", len(expenses), path)  # changed
         return expenses
@@ -75,7 +77,8 @@ def load_expenses(path: Path = DATA_FILE) -> list[dict]:
         )  # changed
         return []
 
-def read_csv_expenses(path: Path) -> Iterator[dict]:
+
+def read_csv_expenses(path: Path) -> Iterator[Expense]:
     """Generator: yield one valid expense per good CSV row, skip bad rows."""
     try:
         with open(path, newline="", encoding="utf-8") as f:

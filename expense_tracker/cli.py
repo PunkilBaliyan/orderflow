@@ -1,12 +1,18 @@
 import argparse
 import logging
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
 from expense_tracker.exceptions import ExpenseTrackerError
 from expense_tracker.models import CATEGORIES, make_expense, next_id
-from expense_tracker.storage import load_expenses, read_csv_expenses, save_expenses, write_csv
 from expense_tracker.reports import build_report, format_report
+from expense_tracker.storage import (
+    load_expenses,
+    read_csv_expenses,
+    save_expenses,
+    write_csv,
+)
 
 LOG_FILE = Path("logs/app.log")
 logger = logging.getLogger(__name__)
@@ -60,12 +66,12 @@ def add_command(args: argparse.Namespace) -> None:
     """Validate the inputs, then save one new expense."""
     expense = make_expense(args.date, args.amount, args.category, args.note)
     expenses = load_expenses()
-    expense["id"] = next_id(expenses)
+    expense = replace(expense, id=next_id(expenses))
     expenses.append(expense)
     save_expenses(expenses)
     print(
-        f"Added #{expense['id']}: {expense['amount']:.2f}"
-        f"{expense['category']} on {expense['date']}"
+        f"Added #{expense.id}: {expense.amount:.2f} "
+        f"{expense.category} on {expense.date}"
     )
 
 
@@ -73,15 +79,13 @@ def list_command(args: argparse.Namespace) -> None:
     """Print expenses as a table, optionally for one category."""
     expenses = load_expenses()
     if args.category is not None:
-        expenses = [e for e in expenses if e["category"] == args.category]
+        expenses = [e for e in expenses if e.category == args.category]
     if not expenses:
         print("No expenses found.")
         return
     print(f"{'ID':<5}{'Date':<12}{'Category':<15}{'Amount':>10}  Note")
-    for e in sorted(expenses, key=lambda e: e["date"]):
-        print(
-            f"{e['id']:<5}{e['date']:<12}{e['category']:<15}{e['amount']:>10.2f}  {e['note']}"
-        )
+    for e in sorted(expenses, key=lambda e: e.date):
+        print(f"{e.id:<5}{e.date:<12}{e.category:<15}{e.amount:>10.2f}  {e.note}")
 
 
 def export_csv_command(args: argparse.Namespace) -> None:
@@ -96,16 +100,17 @@ def import_csv_command(args: argparse.Namespace) -> None:
     expenses = load_expenses()
     count_before = len(expenses)
     for expense in read_csv_expenses(args.path):
-        expense["id"] = next_id(expenses)
-        expenses.append(expense)
+        expenses.append(replace(expense, id=next_id(expenses)))
     save_expenses(expenses)
     print(f"Imported {len(expenses) - count_before} expenses.")
+
 
 def report_command(args: argparse.Namespace) -> None:
     """Print a summary of all saved expenses."""
     expenses = load_expenses()
     report = build_report(expenses)
     print(format_report(report))
+
 
 def main(argv: list[str] | None = None) -> int:
     """Run the program. Returns 0 on success, 1 on a handled error."""
