@@ -1,18 +1,14 @@
 import argparse
 import logging
-from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
 from expense_tracker.exceptions import ExpenseTrackerError
-from expense_tracker.models import CATEGORIES, make_expense, next_id
-from expense_tracker.reports import build_report, format_report
-from expense_tracker.storage import (
-    load_expenses,
-    read_csv_expenses,
-    save_expenses,
-    write_csv,
-)
+from expense_tracker.models import CATEGORIES
+from expense_tracker.reports import format_report
+from expense_tracker.repository import JsonRepository
+from expense_tracker.services import ExpenseService
+from expense_tracker.storage import read_csv_expenses, write_csv
 
 LOG_FILE = Path("logs/app.log")
 logger = logging.getLogger(__name__)
@@ -62,24 +58,18 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def add_command(args: argparse.Namespace) -> None:
-    """Validate the inputs, then save one new expense."""
-    expense = make_expense(args.date, args.amount, args.category, args.note)
-    expenses = load_expenses()
-    expense = replace(expense, id=next_id(expenses))
-    expenses.append(expense)
-    save_expenses(expenses)
+def add_command(args: argparse.Namespace, service: ExpenseService) -> None:
+    """Add one expense."""
+    expense = service.add_expense(args.date, args.amount, args.category, args.note)
     print(
         f"Added #{expense.id}: {expense.amount:.2f} "
         f"{expense.category} on {expense.date}"
     )
 
 
-def list_command(args: argparse.Namespace) -> None:
+def list_command(args: argparse.Namespace, service: ExpenseService) -> None:
     """Print expenses as a table, optionally for one category."""
-    expenses = load_expenses()
-    if args.category is not None:
-        expenses = [e for e in expenses if e.category == args.category]
+    expenses = service.list_expenses(args.category)
     if not expenses:
         print("No expenses found.")
         return
@@ -88,46 +78,43 @@ def list_command(args: argparse.Namespace) -> None:
         print(f"{e.id:<5}{e.date:<12}{e.category:<15}{e.amount:>10.2f}  {e.note}")
 
 
-def export_csv_command(args: argparse.Namespace) -> None:
+def report_command(args: argparse.Namespace, service: ExpenseService) -> None:
+    """Print a summary of all saved expenses."""
+    print(format_report(service.report()))
+
+
+def import_csv_command(args: argparse.Namespace, service: ExpenseService) -> None:
+    """Read a CSV file and add every good row to the saved expenses."""
+    count = service.import_expenses(read_csv_expenses(args.path))
+    print(f"Imported {count} expenses.")
+
+
+def export_csv_command(args: argparse.Namespace, service: ExpenseService) -> None:
     """Write all saved expenses to a CSV file."""
-    expenses = load_expenses()
+    expenses = service.list_expenses()
     write_csv(expenses, args.path)
     print(f"Exported {len(expenses)} expenses to {args.path}")
 
 
-def import_csv_command(args: argparse.Namespace) -> None:
-    """Read a CSV file and add every good row to the saved expenses."""
-    expenses = load_expenses()
-    count_before = len(expenses)
-    for expense in read_csv_expenses(args.path):
-        expenses.append(replace(expense, id=next_id(expenses)))
-    save_expenses(expenses)
-    print(f"Imported {len(expenses) - count_before} expenses.")
-
-
-def report_command(args: argparse.Namespace) -> None:
-    """Print a summary of all saved expenses."""
-    expenses = load_expenses()
-    report = build_report(expenses)
-    print(format_report(report))
-
-
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None, service: ExpenseService | None = None
+) -> int:
     """Run the program. Returns 0 on success, 1 on a handled error."""
-    setup_logging()
     args = build_parser().parse_args(argv)
+    if service is None:
+        service = ExpenseService(JsonRepository())
     try:
         if args.command == "add":
-            add_command(args)
+            add_command(args, service)
         elif args.command == "list":
-            list_command(args)
-        elif args.command == "export-csv":
-            export_csv_command(args)
-        elif args.command == "import-csv":
-            import_csv_command(args)
+            list_command(args, service)
         elif args.command == "report":
-            report_command(args)
-    except ExpenseTrackerError as e:
-        logger.error("%s", e)
+            report_command(args, service)
+        elif args.command == "import-csv":
+            import_csv_command(args, service)
+        elif args.command == "export-csv":
+            export_csv_command(args, service)
+    except ExpenseTrackerError as exc:
+        logger.error("%s", exc)
         return 1
     return 0
