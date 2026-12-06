@@ -9,6 +9,7 @@ from expense_tracker.reports import format_report
 from expense_tracker.repository import JsonRepository
 from expense_tracker.services import ExpenseService
 from expense_tracker.storage import read_csv_expenses, write_csv
+from expense_tracker.timing import Timer
 
 LOG_FILE = Path("logs/app.log")
 logger = logging.getLogger(__name__)
@@ -104,16 +105,17 @@ def main(
     if service is None:
         service = ExpenseService(JsonRepository())
     try:
-        if args.command == "add":
-            add_command(args, service)
-        elif args.command == "list":
-            list_command(args, service)
-        elif args.command == "report":
-            report_command(args, service)
-        elif args.command == "import-csv":
-            import_csv_command(args, service)
-        elif args.command == "export-csv":
-            export_csv_command(args, service)
+        with Timer(f"Command {args.command!r}"):
+            if args.command == "add":
+                add_command(args, service)
+            elif args.command == "list":
+                list_command(args, service)
+            elif args.command == "report":
+                report_command(args, service)
+            elif args.command == "import-csv":
+                import_csv_command(args, service)
+            elif args.command == "export-csv":
+                export_csv_command(args, service)
     except ExpenseTrackerError as exc:
         logger.error("%s", exc)
         return 1

@@ -33,7 +33,7 @@ def test_list_expenses_can_filter_by_category(service):
 
 
 def test_import_expenses_continues_the_ids(service, sample_expenses):
-    service.add_expense("2026-11-19", "5", "others")
+    service.add_expense("2026-11-19", "5", "food")
     count = service.import_expenses(sample_expenses)
     assert count == 3
     assert [e.id for e in service.list_expenses()] == [1, 2, 3, 4]

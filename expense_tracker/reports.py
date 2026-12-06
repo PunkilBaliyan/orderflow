@@ -1,14 +1,9 @@
 """Summaries of expenses."""
-
-import functools
-import logging
-import time
 from dataclasses import dataclass
 from decimal import Decimal
 
 from expense_tracker.models import CENTS, Expense
-
-logger = logging.getLogger(__name__)
+from expense_tracker.timing import timed
 
 
 @dataclass(frozen=True)
@@ -20,18 +15,6 @@ class Report:
     largest: Expense | None
 
 
-def timed(func):
-    """Decorator: log how long the decorated function took."""
-
-    @functools.wraps(func)  # keeps the original __name__ and __doc__
-    def wrapper(*args, **kwargs):
-        start = time.perf_counter()
-        result = func(*args, **kwargs)
-        elapsed = time.perf_counter() - start
-        logger.debug("%s took %.4fs", func.__name__, elapsed)
-        return result
-
-    return wrapper
 
 
 @timed
