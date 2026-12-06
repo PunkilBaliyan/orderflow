@@ -2,14 +2,18 @@
 import functools
 import logging
 import time
+from collections.abc import Callable
 from types import TracebackType
+from typing import ParamSpec, TypeVar
 
 logger = logging.getLogger(__name__)
 
-def timed(func):
+P = ParamSpec("P")
+R = TypeVar("R")
+def timed(func: Callable[P, R]) -> Callable[P, R]:
     """Decorator: log how long the decorated function took."""
     @functools.wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: P.args, **kwargs: P.kwargs)->R:
         start = time.perf_counter()
         result = func(*args, **kwargs)
         elapsed =time.perf_counter() - start
@@ -37,5 +41,5 @@ class Timer:
     ) -> None:
         self.elapsed = time.perf_counter()-self._start
         logger.debug("%s took %.4fs", self.label, self.elapsed)
-        
+
 
