@@ -66,6 +66,7 @@ def test_export_csv_writes_a_file(service, tmp_path):
     assert main(["export-csv", str(path)], service) == 0
     assert "lunch" in path.read_text(encoding="utf-8")
 
+
 def test_main_logs_how_long_the_command_took(service, caplog):
     caplog.set_level(logging.DEBUG)
     main(["list"], service)

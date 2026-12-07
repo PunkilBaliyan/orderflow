@@ -64,3 +64,13 @@ def test_csv_export_then_import_keeps_amounts(tmp_path, sample_expenses):
     write_csv(sample_expenses, path)
     imported = list(read_csv_expenses(path))
     assert [e.amount for e in imported] == [e.amount for e in sample_expenses]
+
+
+def test_load_unreadable_path_raises_storage_error(tmp_path):
+    with pytest.raises(StorageError):
+        load_expenses(tmp_path)
+
+
+def test_write_csv_into_missing_folder_raises_storage_error(tmp_path, sample_expenses):
+    with pytest.raises(StorageError):
+        write_csv(sample_expenses, tmp_path / "no_such_folder" / "out.csv")

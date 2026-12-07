@@ -20,9 +20,8 @@ def test_timer_keeps_the_elapsed_seconds():
 
 def test_timer_still_logs_when_the_block_fails(caplog):
     caplog.set_level(logging.DEBUG)
-    with pytest.raises(ValueError):
-        with Timer("failing block"):
-            raise ValueError("boom")
+    with pytest.raises(ValueError), Timer("failing block"):
+        raise ValueError("boom")
     assert "failing block took" in caplog.text
 
 
