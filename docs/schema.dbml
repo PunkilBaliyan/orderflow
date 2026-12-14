@@ -1,0 +1,53 @@
+Table customers {
+  id bigserial [pk]
+  email varchar(255) [not null, unique]
+  full_name varchar(120) [not null]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table products {
+  id bigserial [pk]
+  sku char(8) [not null, unique]
+  name varchar(200) [not null]
+  price numeric(12,2) [not null]
+  stock integer [not null, default: 0]
+  category varchar(50) [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table orders {
+  id bigserial [pk]
+  customer_id bigint [not null]
+  status varchar(20) [not null, default: 'PENDING']
+  total numeric(12,2) [not null, default: 0]
+  placed_at timestamptz [not null, default: `now()`]
+}
+
+Table order_items {
+  id bigserial [pk]
+  order_id bigint [not null]
+  product_id bigint [not null]
+  quantity integer [not null]
+  unit_price numeric(12,2) [not null]
+
+  indexes {
+    (order_id, product_id) [unique]
+  }
+}
+
+Table stock_movements {
+  id bigserial [pk]
+  product_id bigint [not null]
+  order_id bigint
+  quantity_change integer [not null]
+  stock_after integer [not null]
+  reason varchar(20) [not null]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Ref: orders.customer_id > customers.id [delete: restrict]
+Ref: order_items.order_id > orders.id [delete: cascade]
+Ref: order_items.product_id > products.id [delete: restrict]
+Ref: stock_movements.product_id > products.id [delete: restrict]
+Ref: stock_movements.order_id > orders.id [delete: set null]
