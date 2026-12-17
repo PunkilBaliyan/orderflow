@@ -54,12 +54,5 @@ CREATE TABLE stock_movements (
     CONSTRAINT  chk_reason CHECK (reason IN ('RESTOCK', 'SALE', 'ADJUSTMENT'))
 
 );
-INSERT INTO customers (email, full_name) VALUES ('a@x.com', 'Asha');
-INSERT INTO products (sku, name, price, stock, category) VALUES ('SKU00001', 'Ghee 500ml', 450.00, 10, 'dairy');
-INSERT INTO orders (customer_id, status, total) VALUES (1, 'PAID', 900.00);
-INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (1, 1, 2, 450.00);
-INSERT INTO stock_movements (product_id, order_id, quantity_change, stock_after, reason) VALUES (1, 1, -2, 8, 'SALE');
-
-DELETE FROM customers WHERE id = 1;
 
 COMMIT;
