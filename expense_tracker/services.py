@@ -11,10 +11,8 @@ from expense_tracker.repository import ExpenseRepository
 class ExpenseService:
     """Add, list, import and summarise expenses using any repository."""
 
-
     def __init__(self, repository: ExpenseRepository) -> None:
         self.repository = repository
-
 
     def add_expense(
         self, raw_date: str, raw_amount: str, category: str, note: str = ""
@@ -27,14 +25,12 @@ class ExpenseService:
         self.repository.save_all(expenses)
         return expense
 
-
     def list_expenses(self, category: str | None = None) -> list[Expense]:
         """Return all expenses, or only those in one category."""
         expenses = self.repository.load_all()
         if category is not None:
             expenses = [e for e in expenses if e.category == category]
         return expenses
-
 
     def import_expenses(self, new_expenses: Iterable[Expense]) -> int:
         """Save every incoming expense with a fresh id; return how many."""
@@ -44,7 +40,6 @@ class ExpenseService:
             expenses.append(replace(expense, id=next_id(expenses)))
         self.repository.save_all(expenses)
         return len(expenses) - count_before
-
 
     def report(self) -> Report:
         """Summarise all saved expenses."""

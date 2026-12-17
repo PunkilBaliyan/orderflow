@@ -97,9 +97,7 @@ def export_csv_command(args: argparse.Namespace, service: ExpenseService) -> Non
     print(f"Exported {len(expenses)} expenses to {args.path}")
 
 
-def main(
-    argv: list[str] | None = None, service: ExpenseService | None = None
-) -> int:
+def main(argv: list[str] | None = None, service: ExpenseService | None = None) -> int:
     """Run the program. Returns 0 on success, 1 on a handled error."""
     args = build_parser().parse_args(argv)
     if service is None:

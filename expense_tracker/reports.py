@@ -1,4 +1,5 @@
 """Summaries of expenses."""
+
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -15,13 +16,11 @@ class Report:
     largest: Expense | None
 
 
-
-
 @timed
 def build_report(expenses: list[Expense]) -> Report:
     """Work out count, total, average, per-category totals and largest expense."""
     total = Decimal("0.00")
-    by_category: dict[str,Decimal] = {}
+    by_category: dict[str, Decimal] = {}
     for expense in expenses:
         total += expense.amount
         category = expense.category
