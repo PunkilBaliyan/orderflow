@@ -29,3 +29,8 @@
 **TRUNCATE ... RESTART IDENTITY**	Empty the tables and restart the id counters at 1
 
 **ANALYZE**	Makes PostgreSQL collect statistics about the data
+
+# Date - 18-12-2026
+**LAG(revenue) OVER (ORDER BY month)** means "the revenue value from the previous row, when rows are sorted by month". It's your first window function, which looks at neighbouring rows without squashing them.
+
+**date_trunc('month', placed_at)** rounds every timestamp down to the first of its month, so all orders in one month share a value to group on. **::date** drops the time part so it prints as 2026-01-01
