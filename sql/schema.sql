@@ -55,4 +55,7 @@ CREATE TABLE stock_movements (
 
 );
 
+CREATE INDEX idx_orders_customer_placed ON orders (customer_id, placed_at DESC);
+CREATE INDEX idx_orders_placed_at       ON orders (placed_at);
+
 COMMIT;
