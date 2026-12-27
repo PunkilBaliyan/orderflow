@@ -1,3 +1,4 @@
+alembic==1.20.1
 ast_serialize==0.13.1
 cfgv==3.5.0
 coverage==7.18.0
@@ -6,6 +7,8 @@ filelock==4.3.3
 identify==2.6.20
 iniconfig==2.3.1
 librt==0.17.0
+Mako==1.4.3
+MarkupSafe==3.0.4
 mypy==2.4.1
 mypy_extensions==1.2.0
 nodeenv==1.12.0
